@@ -1,0 +1,39 @@
+#include <iostream>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <cstdio>
+
+int main()
+{
+    const int port = 9000;
+
+    // allocate an IPv4 UDP socket descriptor
+    const int fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+
+    if (fd < 0)
+    {
+        std::perror("socket");
+        return 1;
+    }
+
+    // create address
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(static_cast<uint16_t>(port));
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    // accept IPv4 datagrams on port 9000 across all local interfaces (0.0.0.0).
+    if (::bind(fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) < 0)
+    {
+        std::perror("bind");
+        ::close(fd);
+        return 1;
+    }
+
+    std::cerr << "Listening on port " << port << "...\n";
+    ::close(fd);
+
+    return 0;
+}
