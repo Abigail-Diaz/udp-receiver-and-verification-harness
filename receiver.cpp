@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <cerrno>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
@@ -74,9 +75,33 @@ int main()
 
     std::cout << "Press CTRL + C to exit..." << std::endl;
 
+    uint8_t buf[2048];
+    sockaddr_in peer{};
+    socklen_t peer_len = sizeof(peer);
+
+    uint64_t count = 0;
+
     while (!interrupted)
     {
-        // do nothing
+        peer_len = sizeof(peer);
+
+        const ssize_t n =
+            ::recvfrom(fd, buf, sizeof(buf), 0, reinterpret_cast<sockaddr*>(&peer), &peer_len);
+
+        if (n < 0)
+        {
+            // EINTR - caused by SIGTERM or SIGINT signal
+            if (errno == EINTR)
+            {
+                continue;
+            }
+            std::perror("recvfrom");
+            std::cerr << "recvfrom failure. "
+                      << "{\"received\": " << count << "}\n";
+            ::close(fd);
+            return 1;
+        }
+        ++count;
     }
 
     std::cout << "Terminating program gracefully...\n";
